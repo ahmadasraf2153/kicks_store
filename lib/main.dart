@@ -1,3 +1,7 @@
+import 'app/modules/login/bindings/login_binding.dart';
+import 'app/modules/login/views/login_view.dart';
+import 'app/modules/register/bindings/register_binding.dart';
+import 'app/modules/register/views/register_view.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -29,10 +33,7 @@ class KicksStoreApp extends StatelessWidget {
       initialBinding: HomeBinding(),
       initialRoute: '/',
       getPages: [
-        GetPage(
-          name: '/',
-          page: () => const HomeView(),
-        ),
+        GetPage(name: '/', page: () => const HomeView()),
         GetPage(
           name: '/detail',
           page: () => const DetailView(),
@@ -47,6 +48,16 @@ class KicksStoreApp extends StatelessWidget {
           name: '/wishlist',
           page: () => const WishlistView(),
           binding: WishlistBinding(),
+        ),
+        GetPage(
+          name: '/login',
+          page: () => const LoginView(),
+          binding: LoginBinding(),
+        ),
+        GetPage(
+          name: '/register',
+          page: () => const RegisterView(),
+          binding: RegisterBinding(),
         ),
       ],
     );
