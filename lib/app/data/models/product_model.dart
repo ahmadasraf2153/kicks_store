@@ -1,4 +1,3 @@
-
 class ProductModel {
   final String id;
   final String name;
@@ -36,9 +35,26 @@ class ProductModel {
     return 'Rp$result';
   }
 
+  factory ProductModel.fromJson(Map<String, dynamic> json) {
+    const usdToIdr = 16000;
+
+    return ProductModel(
+      id: (json['id'] ?? '').toString(),
+      name: (json['title'] ?? 'Sepatu Tanpa Nama').toString(),
+      category: (json['category'] ?? 'Lifestyle').toString(),
+      price: ((json['price'] as num?) ?? 0).toDouble().round() * usdToIdr,
+      rating: ((json['rating'] as num?) ?? 0).toDouble(),
+      reviewCount: (json['reviews'] is List)
+          ? (json['reviews'] as List).length
+          : 0,
+      imageUrl: (json['thumbnail'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+    );
+  }
+
   factory ProductModel.fromMap(Map<String, dynamic> map) {
     return ProductModel(
-      id: map['id'],
+      id: map['id'].toString(),
       name: map['name'],
       category: map['category'],
       price: (map['price'] as num).toInt(),

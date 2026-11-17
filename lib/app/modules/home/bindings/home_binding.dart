@@ -1,18 +1,29 @@
-
 import 'package:get/get.dart';
-import '../../cart/controllers/cart_controller.dart';
-import '../controllers/home_controller.dart';
+import 'package:kicks_store/app/core/network/dio_client.dart';
+import 'package:kicks_store/app/data/remote/product_remote_datasource.dart';
+import 'package:kicks_store/app/data/repository/product_repository.dart';
+import 'package:kicks_store/app/modules/cart/controllers/cart_controller.dart';
+import 'package:kicks_store/app/modules/home/controllers/home_controller.dart';
 
 class HomeBinding extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut<CartController>(
-      () => CartController(),
-      fenix: true,
+    Get.lazyPut<CartController>(() => CartController(), fenix: true);
+
+    Get.lazyPut<DioClient>(() => DioClient());
+
+    Get.lazyPut<ProductRemoteDataSource>(
+      () => ProductRemoteDataSourceImpl(dioClient: Get.find<DioClient>()),
+    );
+
+    Get.lazyPut<ProductRepository>(
+      () => ProductRepository(
+        remoteDataSource: Get.find<ProductRemoteDataSource>(),
+      ),
     );
 
     Get.lazyPut<HomeController>(
-      () => HomeController(),
+      () => HomeController(repository: Get.find<ProductRepository>()),
     );
   }
 }

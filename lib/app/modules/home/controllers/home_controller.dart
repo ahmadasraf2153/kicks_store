@@ -1,86 +1,24 @@
-
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../data/models/product_model.dart';
-import '../../cart/controllers/cart_controller.dart';
+import 'package:kicks_store/app/core/network/result.dart';
+import 'package:kicks_store/app/data/models/product_model.dart';
+import 'package:kicks_store/app/data/repository/product_repository.dart';
+import 'package:kicks_store/app/modules/cart/controllers/cart_controller.dart';
 
 class HomeController extends GetxController {
+  final ProductRepository repository;
+
+  HomeController({required this.repository});
+
   final selectedCategory = 'Semua'.obs;
   final favoriteIds = <String>{}.obs;
-
-  final categories = <String>[
-    'Semua',
-    'Running',
-    'Casual',
-    'Basketball',
-    'Lifestyle',
-  ];
-
-  final products = <ProductModel>[
-    ProductModel(
-      id: 'shoe-01',
-      name: 'Nike Air Jordan 1 High OG',
-      category: 'Basketball',
-      price: 2499000,
-      rating: 4.9,
-      reviewCount: 312,
-      imageUrl: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=800&q=80',
-      description: 'Sepatu legendaris dengan material kulit premium, bantalan Air-Sole klasik, dan sol traksi karet tangguh.',
-    ),
-    ProductModel(
-      id: 'shoe-02',
-      name: 'Adidas Ultraboost Light 23',
-      category: 'Running',
-      price: 3100000,
-      rating: 4.8,
-      reviewCount: 195,
-      imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=800&q=80',
-      description: 'Sepatu lari responsif dengan teknologi bantalan Light BOOST.',
-    ),
-    ProductModel(
-      id: 'shoe-03',
-      name: 'Puma Slipstream Retro Bball',
-      category: 'Casual',
-      price: 1499000,
-      rating: 4.7,
-      reviewCount: 84,
-      imageUrl: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=800&q=80',
-      description: 'Siluet basket era 80-an dengan sentuhan modern.',
-    ),
-    ProductModel(
-      id: 'shoe-04',
-      name: 'New Balance 550 Vintage White',
-      category: 'Casual',
-      price: 2099000,
-      rating: 4.9,
-      reviewCount: 420,
-      imageUrl: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=800&q=80',
-      description: 'Desain clean dan vintage yang mudah dipadukan.',
-    ),
-    ProductModel(
-      id: 'shoe-05',
-      name: 'Nike ZoomX Vaporfly Next% 3',
-      category: 'Running',
-      price: 3899000,
-      rating: 5.0,
-      reviewCount: 118,
-      imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
-      description: 'Sepatu lari dengan pelat serat karbon dan busa ZoomX.',
-    ),
-    ProductModel(
-      id: 'shoe-06',
-      name: 'Converse Chuck 70 Canvas High',
-      category: 'Lifestyle',
-      price: 999000,
-      rating: 4.8,
-      reviewCount: 560,
-      imageUrl: 'https://images.unsplash.com/photo-1607522370275-f14206abe5d3?auto=format&fit=crop&w=800&q=80',
-      description: 'Siluet Chuck Taylor klasik dengan kanvas premium.',
-    ),
-  ];
+  final products = <ProductModel>[].obs;
+  final isLoading = false.obs;
+  final errorMessage = ''.obs;
 
   CartController get cartController => Get.find<CartController>();
 
-  int get cartCount => cartController.totalItemCount;
+  final categories = ['Semua', 'Running', 'Casual', 'Sport'];
 
   List<ProductModel> get filteredProducts {
     if (selectedCategory.value == 'Semua') {
@@ -88,34 +26,84 @@ class HomeController extends GetxController {
     }
 
     return products
-        .where((item) => item.category == selectedCategory.value)
+        .where(
+          (product) =>
+              product.category.toLowerCase() ==
+              selectedCategory.value.toLowerCase(),
+        )
         .toList();
   }
 
-  void changeCategory(String category) {
+  @override
+  void onInit() {
+    super.onInit();
+    fetchProducts();
+  }
+
+  Future<void> fetchProducts() async {
+    if (isLoading.value) return;
+
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    try {
+      final result = await repository.getProducts();
+
+      switch (result) {
+        case Success(data: final remoteProducts):
+          products.assignAll(remoteProducts);
+
+          Get.snackbar(
+            'Katalog Berhasil Diperbarui',
+            'Berhasil mengunduh ${remoteProducts.length} sepatu terbaru dari server!',
+            backgroundColor: const Color(0xFF10B981),
+            colorText: Colors.white,
+            snackPosition: SnackPosition.BOTTOM,
+            duration: const Duration(seconds: 2),
+            icon: const Icon(Icons.cloud_done_rounded, color: Colors.white),
+          );
+
+        case Failure(error: final error):
+          errorMessage.value = error;
+
+          if (products.isNotEmpty) {
+            Get.snackbar(
+              'Mode Offline',
+              'Koneksi ke server terputus. Produk sebelumnya tetap ditampilkan.',
+              backgroundColor: const Color(0xFFEF4444),
+              colorText: Colors.white,
+              snackPosition: SnackPosition.BOTTOM,
+              duration: const Duration(seconds: 2),
+              icon: const Icon(Icons.cloud_off_rounded, color: Colors.white),
+            );
+          }
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void selectCategory(String category) {
     selectedCategory.value = category;
+  }
+
+  bool isFavorite(String id) {
+    return favoriteIds.contains(id);
+  }
+
+  void toggleFavorite(String id) {
+    if (favoriteIds.contains(id)) {
+      favoriteIds.remove(id);
+      Get.snackbar('Wishlist', 'Produk dihapus dari wishlist');
+    } else {
+      favoriteIds.add(id);
+      Get.snackbar('Wishlist', 'Produk ditambahkan ke wishlist');
+    }
   }
 
   void addToCart(ProductModel product) {
     cartController.addItem(product, size: 42);
   }
-
-  void toggleFavorite(String productId) {
-    if (favoriteIds.contains(productId)) {
-      favoriteIds.remove(productId);
-    } else {
-      favoriteIds.add(productId);
-
-      Get.snackbar(
-        'Disimpan ke Wishlist',
-        'Sepatu berhasil ditambahkan ke daftar favorit!',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    }
-  }
-
-  bool isFavorite(String productId) =>
-      favoriteIds.contains(productId);
 
   void openDetail(ProductModel product) {
     Get.toNamed('/detail', arguments: product);
