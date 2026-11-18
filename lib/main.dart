@@ -1,10 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import 'app/data/local/storage_service.dart';
+
 import 'app/modules/login/bindings/login_binding.dart';
 import 'app/modules/login/views/login_view.dart';
 import 'app/modules/register/bindings/register_binding.dart';
 import 'app/modules/register/views/register_view.dart';
-
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import 'app/modules/home/bindings/home_binding.dart';
 import 'app/modules/home/views/home_view.dart';
@@ -18,7 +20,11 @@ import 'app/modules/cart/views/cart_view.dart';
 import 'app/modules/wishlist/bindings/wishlist_binding.dart';
 import 'app/modules/wishlist/views/wishlist_view.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Get.putAsync(() => StorageService().init());
+
   runApp(const KicksStoreApp());
 }
 
@@ -30,6 +36,12 @@ class KicksStoreApp extends StatelessWidget {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'KicksStore',
+
+      theme: ThemeData(brightness: Brightness.light, useMaterial3: true),
+
+      darkTheme: ThemeData(brightness: Brightness.dark, useMaterial3: true),
+
+      themeMode: Get.find<StorageService>().themeMode,
       initialBinding: HomeBinding(),
       initialRoute: '/',
       getPages: [

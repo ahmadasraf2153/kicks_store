@@ -19,11 +19,13 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -40,8 +42,11 @@ class ProductCard extends StatelessWidget {
                       product.imageUrl,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          const Icon(Icons.shopping_bag, size: 50),
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.shopping_bag,
+                        size: 50,
+                        color: Theme.of(context).iconTheme.color,
+                      ),
                     ),
                   ),
                   Positioned(
@@ -51,10 +56,12 @@ class ProductCard extends StatelessWidget {
                       onPressed: onToggleFavorite,
                       icon: Icon(
                         isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? Colors.red : Colors.black,
+                        color: isFavorite
+                            ? Colors.red
+                            : (isDark ? Colors.white : Colors.black),
                       ),
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: Theme.of(context).cardColor,
                       ),
                     ),
                   ),

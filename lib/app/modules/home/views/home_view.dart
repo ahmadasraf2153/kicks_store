@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kicks_store/app/modules/home/controllers/home_controller.dart';
 import 'package:kicks_store/app/modules/home/views/components/product_card.dart';
+import 'package:kicks_store/app/data/local/storage_service.dart';
+import 'package:kicks_store/app/modules/home/widgets/product_card_shimmer.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -9,7 +11,7 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'KicksStore',
@@ -23,6 +25,11 @@ class HomeView extends GetView<HomeController> {
           IconButton(
             onPressed: () => Get.toNamed('/cart'),
             icon: const Icon(Icons.shopping_bag_outlined),
+          ),
+          IconButton(
+            onPressed: () => Get.find<StorageService>().toggleTheme(),
+            icon: Icon(Get.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+            tooltip: 'Ganti Tema',
           ),
         ],
       ),
@@ -81,10 +88,7 @@ class HomeView extends GetView<HomeController> {
               const SizedBox(height: 16),
 
               if (controller.isLoading.value && controller.products.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const ProductGridShimmer(itemCount: 4)
               else if (controller.products.isEmpty)
                 Column(
                   children: [
