@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/wishlist_controller.dart';
@@ -12,6 +11,19 @@ class WishlistView extends GetView<WishlistController> {
       appBar: AppBar(
         title: const Text('My Wishlist'),
         centerTitle: true,
+        actions: [
+          Obx(() {
+            if (controller.wishlistProducts.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            return IconButton(
+              onPressed: controller.confirmClearWishlist,
+              icon: const Icon(Icons.delete_sweep),
+              tooltip: 'Hapus semua wishlist',
+            );
+          }),
+        ],
       ),
       body: Obx(() {
         final products = controller.wishlistProducts;

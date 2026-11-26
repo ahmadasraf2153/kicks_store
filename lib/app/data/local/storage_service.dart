@@ -4,10 +4,15 @@ import 'package:get/get.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/product_model.dart';
+
 class StorageService extends GetxService {
   static const String _themeKey = 'is_dark_mode';
 
   late final SharedPreferences _prefs;
+
+  late final Box<ProductModel> productsBox;
+  late final Box<ProductModel> wishlistBox;
 
   final RxBool _isDarkMode = false.obs;
 
@@ -27,6 +32,13 @@ class StorageService extends GetxService {
       await Hive.initFlutter();
     }
 
+    if (!Hive.isAdapterRegistered(0)) {
+      Hive.registerAdapter(ProductModelAdapter());
+    }
+
+    productsBox = await Hive.openBox<ProductModel>('products_box');
+    wishlistBox = await Hive.openBox<ProductModel>('wishlist_box');
+
     return this;
   }
 
@@ -43,10 +55,7 @@ class StorageService extends GetxService {
         'Tampilan hemat daya dan nyaman untuk mata telah aktif.',
         backgroundColor: const Color(0xFF1E293B),
         colorText: Colors.white,
-        icon: const Icon(
-          Icons.dark_mode_rounded,
-          color: Colors.amber,
-        ),
+        icon: const Icon(Icons.dark_mode_rounded, color: Colors.amber),
         snackPosition: SnackPosition.BOTTOM,
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 2),
@@ -58,10 +67,7 @@ class StorageService extends GetxService {
         'Tampilan cerah bersemangat telah aktif.',
         backgroundColor: const Color(0xFF4F46E5),
         colorText: Colors.white,
-        icon: const Icon(
-          Icons.light_mode_rounded,
-          color: Colors.white,
-        ),
+        icon: const Icon(Icons.light_mode_rounded, color: Colors.white),
         snackPosition: SnackPosition.BOTTOM,
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 2),

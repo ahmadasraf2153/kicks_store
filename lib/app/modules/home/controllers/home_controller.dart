@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kicks_store/app/core/network/result.dart';
@@ -37,7 +38,16 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    loadFavorites();
     fetchProducts();
+  }
+
+  void loadFavorites() {
+    final wishlist = repository.getWishlist();
+
+    favoriteIds.assignAll(
+      wishlist.map((product) => product.id).toSet(),
+    );
   }
 
   Future<void> fetchProducts() async {
@@ -55,7 +65,7 @@ class HomeController extends GetxController {
 
           Get.snackbar(
             'Katalog Berhasil Diperbarui',
-            'Berhasil mengunduh ${remoteProducts.length} sepatu terbaru dari server!',
+            'Berhasil memuat ${remoteProducts.length} produk!',
             backgroundColor: const Color(0xFF10B981),
             colorText: Colors.white,
             snackPosition: SnackPosition.BOTTOM,
@@ -65,18 +75,6 @@ class HomeController extends GetxController {
 
         case Failure(error: final error):
           errorMessage.value = error;
-
-          if (products.isNotEmpty) {
-            Get.snackbar(
-              'Mode Offline',
-              'Koneksi ke server terputus. Produk sebelumnya tetap ditampilkan.',
-              backgroundColor: const Color(0xFFEF4444),
-              colorText: Colors.white,
-              snackPosition: SnackPosition.BOTTOM,
-              duration: const Duration(seconds: 2),
-              icon: const Icon(Icons.cloud_off_rounded, color: Colors.white),
-            );
-          }
       }
     } finally {
       isLoading.value = false;
@@ -91,13 +89,21 @@ class HomeController extends GetxController {
     return favoriteIds.contains(id);
   }
 
-  void toggleFavorite(String id) {
-    if (favoriteIds.contains(id)) {
-      favoriteIds.remove(id);
-      Get.snackbar('Wishlist', 'Produk dihapus dari wishlist');
-    } else {
+  Future<void> toggleFavorite(String id) async {
+    final product = products.firstWhereOrNull(
+      (item) => item.id == id,
+    );
+
+    if (product == null) return;
+
+    await repository.toggleWishlist(product);
+
+    if (repository.isFavorite(id)) {
       favoriteIds.add(id);
       Get.snackbar('Wishlist', 'Produk ditambahkan ke wishlist');
+    } else {
+      favoriteIds.remove(id);
+      Get.snackbar('Wishlist', 'Produk dihapus dari wishlist');
     }
   }
 
