@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/cart_controller.dart';
@@ -7,19 +6,13 @@ class CartView extends GetView<CartController> {
   const CartView({super.key});
 
   String rupiah(num value) {
-    return 'Rp${value.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    )}';
+    return 'Rp${value.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.')}';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Keranjang Belanja'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Keranjang Belanja'), centerTitle: true),
       body: Obx(() {
         if (controller.items.isEmpty) {
           return const Center(
@@ -111,19 +104,13 @@ class CartView extends GetView<CartController> {
             _summaryRow('Pajak (11%)', rupiah(controller.tax)),
             _summaryRow('Ongkir', rupiah(controller.shippingFee)),
             const Divider(),
-            _summaryRow(
-              'Total',
-              rupiah(controller.totalAmount),
-              bold: true,
-            ),
+            _summaryRow('Total', rupiah(controller.totalAmount), bold: true),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
-                Get.snackbar(
-                  'KicksStore',
-                  'Fitur checkout belum tersedia.',
-                );
+                Get.toNamed('/checkout');
               },
+
               child: const Text('Checkout'),
             ),
           ],

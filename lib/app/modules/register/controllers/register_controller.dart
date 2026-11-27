@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../data/services/auth_service.dart';
 
 class RegisterController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -73,19 +74,42 @@ class RegisterController extends GetxController {
     isConfirmPasswordHidden.toggle();
   }
 
-  void register() async {
+  Future<void> register() async {
     if (!formKey.currentState!.validate()) return;
 
     isLoading.value = true;
-    await Future.delayed(const Duration(seconds: 2));
-    isLoading.value = false;
 
-    Get.snackbar(
-      'Registrasi Berhasil',
-      'Akun KicksStore berhasil dibuat!',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+    try {
+      final success = await AuthService.to.register(
+        name: nameController.text.trim(),
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
 
-    Get.offAllNamed('/login');
+      if (!success) {
+        Get.snackbar(
+          'Registrasi Gagal',
+          'Email sudah terdaftar. Gunakan email lain.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      Get.snackbar(
+        'Registrasi Berhasil',
+        'Akun berhasil dibuat. Silakan login.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+
+      Get.offAllNamed('/login');
+    } catch (e) {
+      Get.snackbar(
+        'Terjadi Kesalahan',
+        'Akun gagal dibuat. Silakan coba lagi.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
   }
 }

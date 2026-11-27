@@ -1,4 +1,5 @@
-
+import '../models/user_model.dart';
+import '../models/cart_item_model.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -8,6 +9,10 @@ import '../models/product_model.dart';
 
 class StorageService extends GetxService {
   static const String _themeKey = 'is_dark_mode';
+
+  late final Box<UserModel> usersBox;
+
+  late final Box<CartItemModel> cartBox;
 
   late final SharedPreferences _prefs;
 
@@ -36,8 +41,18 @@ class StorageService extends GetxService {
       Hive.registerAdapter(ProductModelAdapter());
     }
 
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(CartItemModelAdapter());
+    }
+
+    if (!Hive.isAdapterRegistered(2)) {
+      Hive.registerAdapter(UserModelAdapter());
+    }
+
     productsBox = await Hive.openBox<ProductModel>('products_box');
     wishlistBox = await Hive.openBox<ProductModel>('wishlist_box');
+    cartBox = await Hive.openBox<CartItemModel>('cart_box');
+    usersBox = await Hive.openBox<UserModel>('users_box');
 
     return this;
   }

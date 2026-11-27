@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../data/services/auth_service.dart';
+
 class LoginController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
@@ -10,13 +12,6 @@ class LoginController extends GetxController {
   final isPasswordHidden = true.obs;
   final rememberMe = false.obs;
   final isLoading = false.obs;
-
-  @override
-  void onClose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.onClose();
-  }
 
   String? validateEmail(String? value) {
     if (value == null || value.isEmpty) {
@@ -50,19 +45,48 @@ class LoginController extends GetxController {
     isPasswordHidden.toggle();
   }
 
-  void login() async {
+  Future<void> login() async {
     if (!formKey.currentState!.validate()) return;
 
     isLoading.value = true;
-    await Future.delayed(const Duration(seconds: 2));
-    isLoading.value = false;
 
-    Get.snackbar(
-      'Login Berhasil',
-      'Selamat datang di KicksStore!',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+    try {
+      final success = await AuthService.to.login(
+        emailController.text.trim(),
+        passwordController.text,
+      );
 
-    Get.offAllNamed('/');
+      if (!success) {
+        Get.snackbar(
+          'Login Gagal',
+          'Email atau kata sandi salah.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      Get.snackbar(
+        'Login Berhasil',
+        'Selamat datang di KicksStore!',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+
+      final returnRoute = AuthService.to.redirectRoute;
+      AuthService.to.redirectRoute = null;
+
+      if (returnRoute != null) {
+        Get.offNamed(returnRoute);
+      } else {
+        Get.offAllNamed('/');
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Terjadi Kesalahan',
+        'Login gagal. Silakan coba lagi.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
   }
 }

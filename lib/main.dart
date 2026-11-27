@@ -1,3 +1,7 @@
+import 'app/core/middleware/auth_middleware.dart';
+import 'app/modules/checkout/bindings/checkout_binding.dart';
+import 'app/modules/checkout/views/checkout_view.dart';
+import 'app/data/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -24,6 +28,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Get.putAsync(() => StorageService().init());
+  await Get.putAsync(() => AuthService().init());
 
   runApp(const KicksStoreApp());
 }
@@ -45,7 +50,19 @@ class KicksStoreApp extends StatelessWidget {
       initialBinding: HomeBinding(),
       initialRoute: '/',
       getPages: [
-        GetPage(name: '/', page: () => const HomeView()),
+        GetPage(
+          name: '/',
+          page: () => const HomeView(),
+          binding: HomeBinding(),
+        ),
+
+        GetPage(
+          name: '/checkout',
+          page: () => const CheckoutView(),
+          binding: CheckoutBinding(),
+          middlewares: [AuthMiddleware()],
+        ),
+
         GetPage(
           name: '/detail',
           page: () => const DetailView(),

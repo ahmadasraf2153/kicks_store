@@ -3,16 +3,22 @@
 // Check in to version control
 
 import 'package:hive_ce/hive_ce.dart';
+import 'package:kicks_store/app/data/models/cart_item_model.dart';
 import 'package:kicks_store/app/data/models/product_model.dart';
+import 'package:kicks_store/app/data/models/user_model.dart';
 
 extension HiveRegistrar on HiveInterface {
   void registerAdapters() {
+    registerAdapter(CartItemModelAdapter());
     registerAdapter(ProductModelAdapter());
+    registerAdapter(UserModelAdapter());
   }
 }
 
 extension IsolatedHiveRegistrar on IsolatedHiveInterface {
   void registerAdapters() {
+    registerAdapter(CartItemModelAdapter());
     registerAdapter(ProductModelAdapter());
+    registerAdapter(UserModelAdapter());
   }
 }

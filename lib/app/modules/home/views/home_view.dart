@@ -1,3 +1,4 @@
+import 'package:kicks_store/app/data/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kicks_store/app/modules/home/controllers/home_controller.dart';
@@ -18,6 +19,14 @@ class HomeView extends GetView<HomeController> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            onPressed: () async {
+              await AuthService.to.logout();
+              Get.offAllNamed('/login');
+            },
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
           IconButton(
             onPressed: () => Get.toNamed('/wishlist'),
             icon: const Icon(Icons.favorite_border),
