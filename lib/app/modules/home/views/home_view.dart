@@ -1,13 +1,174 @@
-import 'package:kicks_store/app/data/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import 'package:kicks_store/app/data/services/auth_service.dart';
+import 'package:kicks_store/app/data/local/storage_service.dart';
 import 'package:kicks_store/app/modules/home/controllers/home_controller.dart';
 import 'package:kicks_store/app/modules/home/views/components/product_card.dart';
-import 'package:kicks_store/app/data/local/storage_service.dart';
 import 'package:kicks_store/app/modules/home/widgets/product_card_shimmer.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
+
+  void _openAccount(BuildContext context) {
+    if (AuthService.to.isLoggedIn.value) {
+      _showAccountBottomSheet(context);
+    } else {
+      Get.toNamed('/login');
+    }
+  }
+
+  void _showAccountBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Obx(() {
+          final email = AuthService.to.currentUserEmail.value;
+
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                const CircleAvatar(
+                  radius: 35,
+                  child: Icon(Icons.person, size: 40),
+                ),
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Akun Saya',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+
+                Text(
+                  email,
+                  style: const TextStyle(fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified, color: Colors.green, size: 17),
+                      SizedBox(width: 6),
+                      Text(
+                        'Terautentikasi Firebase',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                ListTile(
+                  leading: const Icon(Icons.favorite_border),
+                  title: const Text('Wishlist Saya'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Get.back();
+                    Get.toNamed('/wishlist');
+                  },
+                ),
+
+                ListTile(
+                  leading: const Icon(Icons.shopping_bag_outlined),
+                  title: const Text('Keranjang Belanja'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Get.back();
+                    Get.toNamed('/cart');
+                  },
+                ),
+
+                const SizedBox(height: 12),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: () {
+                      Get.back();
+                      _confirmLogout();
+                    },
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Keluar dari Akun'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+              ],
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  void _confirmLogout() {
+    Get.dialog(
+      AlertDialog(
+        title: const Text('Konfirmasi Logout'),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar dari akun KicksStore?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Batal')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Get.back();
+              await AuthService.to.logout();
+              Get.offAllNamed('/login');
+
+              Get.snackbar(
+                'Berhasil Logout',
+                'Anda telah keluar dari akun.',
+                snackPosition: SnackPosition.BOTTOM,
+              );
+            },
+            child: const Text('Ya, Keluar'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,14 +180,17 @@ class HomeView extends GetView<HomeController> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            onPressed: () async {
-              await AuthService.to.logout();
-              Get.offAllNamed('/login');
-            },
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-          ),
+          Obx(() {
+            final loggedIn = AuthService.to.isLoggedIn.value;
+
+            return IconButton(
+              onPressed: () => _openAccount(context),
+              icon: Icon(
+                loggedIn ? Icons.account_circle : Icons.person_outline,
+              ),
+              tooltip: 'Akun Saya',
+            );
+          }),
           IconButton(
             onPressed: () => Get.toNamed('/wishlist'),
             icon: const Icon(Icons.favorite_border),
@@ -43,12 +207,29 @@ class HomeView extends GetView<HomeController> {
         ],
       ),
       body: Obx(() {
+        final loggedIn = AuthService.to.isLoggedIn.value;
+        final email = AuthService.to.currentUserEmail.value;
+        final displayName = email.isNotEmpty
+            ? email.split('@').first
+            : 'Sneakers Enthusiast';
+
         return RefreshIndicator(
           onRefresh: controller.fetchProducts,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
+              Text(
+                loggedIn
+                    ? 'Halo, $displayName! 👋'
+                    : 'Halo, Sneakers Enthusiast! 👋',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+
               const Text(
                 'Temukan Sepatu Favoritmu',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -66,7 +247,7 @@ class HomeView extends GetView<HomeController> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: controller.categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final category = controller.categories[index];
                     final selected =

@@ -64,18 +64,24 @@ class CheckoutView extends GetView<CheckoutController> {
             ),
             const SizedBox(height: 8),
 
-            ...controller.courierFees.entries.map(
-              (courier) => RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                title: Text(courier.key),
-                subtitle: Text(rupiah(courier.value)),
-                value: courier.key,
-                groupValue: controller.selectedCourier.value,
-                onChanged: (value) {
-                  if (value != null) {
-                    controller.selectedCourier.value = value;
-                  }
-                },
+            RadioGroup<String>(
+              groupValue: controller.selectedCourier.value,
+              onChanged: (value) {
+                if (value != null) {
+                  controller.selectedCourier.value = value;
+                }
+              },
+              child: Column(
+                children: controller.courierFees.entries
+                    .map(
+                      (courier) => RadioListTile<String>(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(courier.key),
+                        subtitle: Text(rupiah(courier.value)),
+                        value: courier.key,
+                      ),
+                    )
+                    .toList(),
               ),
             ),
 

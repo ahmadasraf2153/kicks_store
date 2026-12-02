@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../../../data/services/auth_service.dart';
+import '../../login/controllers/login_controller.dart';
 
 class RegisterController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -34,10 +36,10 @@ class RegisterController extends GetxController {
   }
 
   String? validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';
     }
-    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value)) {
+    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value.trim())) {
       return 'Format email tidak valid';
     }
     return null;
@@ -75,39 +77,91 @@ class RegisterController extends GetxController {
   }
 
   Future<void> register() async {
-    if (!formKey.currentState!.validate()) return;
+    if (formKey.currentState != null && !formKey.currentState!.validate()) {
+      return;
+    }
 
     isLoading.value = true;
 
     try {
-      final success = await AuthService.to.register(
-        name: nameController.text.trim(),
-        email: emailController.text.trim(),
-        password: passwordController.text,
-      );
+      final registeredName = nameController.text.trim();
+      final registeredEmail = emailController.text.trim();
 
-      if (!success) {
-        Get.snackbar(
-          'Registrasi Gagal',
-          'Email sudah terdaftar. Gunakan email lain.',
-          snackPosition: SnackPosition.BOTTOM,
-        );
-        return;
+      if (!Get.isRegistered<AuthService>()) {
+        throw StateError('AuthService belum diinisialisasi.');
       }
 
-      Get.snackbar(
-        'Registrasi Berhasil',
-        'Akun berhasil dibuat. Silakan login.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      await AuthService.to.register(registeredEmail, passwordController.text);
 
-      Get.offAllNamed('/login');
+      String? returnRoute = AuthService.to.redirectRoute;
+      AuthService.to.redirectRoute = null;
+
+      if (returnRoute != null && returnRoute.isNotEmpty) {
+        Get.until(
+          (route) =>
+              route.isFirst ||
+              (route.settings.name != '/login' &&
+                  route.settings.name != '/register'),
+        );
+
+        Get.toNamed(returnRoute);
+
+        if (!Get.testMode && Get.overlayContext != null) {
+          Get.snackbar(
+            'Pendaftaran Berhasil 🎉',
+            'Akun untuk $registeredName berhasil dibuat! Melanjutkan ke proses pemesanan...',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.green,
+            colorText: Colors.white,
+            margin: const EdgeInsets.all(16),
+            borderRadius: 12,
+            duration: const Duration(seconds: 4),
+            icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+          );
+        }
+      } else {
+        if (Get.isRegistered<AuthService>()) {
+          await AuthService.to.logout();
+        }
+
+        if (Get.isRegistered<LoginController>()) {
+          Get.find<LoginController>().emailController.text = registeredEmail;
+        }
+
+        if (Get.context != null && Navigator.canPop(Get.context!)) {
+          Get.back();
+        } else {
+          Get.offNamed('/login');
+        }
+
+        if (!Get.testMode && Get.overlayContext != null) {
+          Get.snackbar(
+            'Pendaftaran Berhasil 🎉',
+            'Akun untuk $registeredName berhasil dibuat! Silakan masuk dengan kata sandi Anda.',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.green,
+            colorText: Colors.white,
+            margin: const EdgeInsets.all(16),
+            borderRadius: 12,
+            duration: const Duration(seconds: 4),
+            icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+          );
+        }
+      }
     } catch (e) {
-      Get.snackbar(
-        'Terjadi Kesalahan',
-        'Akun gagal dibuat. Silakan coba lagi.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      if (!Get.testMode && Get.overlayContext != null) {
+        Get.snackbar(
+          'Gagal Mendaftar',
+          AuthService.mapFirebaseAuthError(e),
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 3),
+          icon: const Icon(Icons.error_outline, color: Colors.white),
+        );
+      }
     } finally {
       isLoading.value = false;
     }

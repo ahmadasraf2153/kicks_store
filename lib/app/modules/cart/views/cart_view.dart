@@ -42,7 +42,7 @@ class CartView extends GetView<CartController> {
                         width: 80,
                         height: 80,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
+                        errorBuilder: (_, _, _) =>
                             const Icon(Icons.image_not_supported),
                       ),
                       const SizedBox(width: 12),

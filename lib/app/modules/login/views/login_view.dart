@@ -59,9 +59,7 @@ class LoginView extends GetView<LoginController> {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Ingat saya'),
                     value: controller.rememberMe.value,
-                    onChanged: (value) {
-                      controller.rememberMe.value = value ?? false;
-                    },
+                    onChanged: controller.toggleRememberMe,
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                 ),

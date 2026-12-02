@@ -13,7 +13,6 @@ class AuthMiddleware extends GetMiddleware {
 
     if (!authService.isLoggedIn.value) {
       authService.redirectRoute = route;
-
       return const RouteSettings(name: '/login');
     }
 

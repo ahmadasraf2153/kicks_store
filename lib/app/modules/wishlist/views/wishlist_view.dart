@@ -56,8 +56,8 @@ class WishlistView extends GetView<WishlistController> {
                   width: 70,
                   height: 70,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.image_not_supported),
+		  errorBuilder: (_, _, _) =>
+                   const Icon(Icons.image_not_supported),
                 ),
                 title: Text(
                   product.name,

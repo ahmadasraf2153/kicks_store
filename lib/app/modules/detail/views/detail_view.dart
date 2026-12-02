@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/detail_controller.dart';
@@ -17,15 +16,15 @@ class DetailView extends GetView<DetailController> {
         backgroundColor: const Color(0xFF172554),
         foregroundColor: Colors.white,
         actions: [
-          Obx(() => IconButton(
-                onPressed: controller.toggleFavorite,
-                icon: Icon(
-                  controller.isFavorite
-                      ? Icons.favorite
-                      : Icons.favorite_border,
-                  color: controller.isFavorite ? Colors.red : Colors.white,
-                ),
-              )),
+          Obx(
+            () => IconButton(
+              onPressed: controller.toggleFavorite,
+              icon: Icon(
+                controller.isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: controller.isFavorite ? Colors.red : Colors.white,
+              ),
+            ),
+          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -40,17 +39,14 @@ class DetailView extends GetView<DetailController> {
                 width: double.infinity,
                 height: 280,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (_, _, _) =>
                     const Icon(Icons.shopping_bag, size: 80),
               ),
             ),
             const SizedBox(height: 20),
             Text(
               product.name,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
@@ -72,44 +68,47 @@ class DetailView extends GetView<DetailController> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            Obx(() => Wrap(
-                  spacing: 10,
-                  children: [39, 40, 41, 42, 43, 44].map((size) {
-                    final selected =
-                        controller.selectedSize.value == size;
+            Obx(
+              () => Wrap(
+                spacing: 10,
+                children: [39, 40, 41, 42, 43, 44].map((size) {
+                  final selected = controller.selectedSize.value == size;
 
-                    return ChoiceChip(
-                      label: Text('$size'),
-                      selected: selected,
-                      onSelected: (_) => controller.changeSize(size),
-                    );
-                  }).toList(),
-                )),
+                  return ChoiceChip(
+                    label: Text('$size'),
+                    selected: selected,
+                    onSelected: (_) => controller.changeSize(size),
+                  );
+                }).toList(),
+              ),
+            ),
             const SizedBox(height: 24),
             const Text(
               'Jumlah',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            Obx(() => Row(
-                  children: [
-                    IconButton(
-                      onPressed: controller.decreaseQuantity,
-                      icon: const Icon(Icons.remove_circle_outline),
+            Obx(
+              () => Row(
+                children: [
+                  IconButton(
+                    onPressed: controller.decreaseQuantity,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  Text(
+                    '${controller.quantity.value}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
-                    Text(
-                      '${controller.quantity.value}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: controller.increaseQuantity,
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
-                )),
+                  ),
+                  IconButton(
+                    onPressed: controller.increaseQuantity,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 class DioClient {
   late final Dio dio;
@@ -20,7 +21,7 @@ class DioClient {
         responseBody: true,
         error: true,
         logPrint: (object) {
-          print('[DIO CLIENT] $object');
+          debugPrint('[DIO CLIENT] $object');
         },
       ),
     );

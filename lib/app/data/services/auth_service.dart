@@ -1,107 +1,87 @@
-import 'dart:convert';
-import 'dart:math';
+import 'dart:async';
 
-import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import '../local/user_local_datasource.dart';
-import '../models/user_model.dart';
 
 class AuthService extends GetxService {
   static AuthService get to => Get.find<AuthService>();
 
-  static const String _loginKey = 'is_logged_in';
-  static const String _emailKey = 'user_email';
+  late final FirebaseAuth _auth;
+  StreamSubscription<User?>? _authSubscription;
 
-  late SharedPreferences _prefs;
-
-  final UserLocalDataSource _userDataSource = UserLocalDataSource();
-
-  final RxBool isLoggedIn = false.obs;
-  final RxString currentUserEmail = ''.obs;
+  final isLoggedIn = false.obs;
+  final currentUserEmail = ''.obs;
+  final currentUserId = ''.obs;
 
   String? redirectRoute;
 
-  Future<AuthService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+  Future<AuthService> init({FirebaseAuth? auth}) async {
+    _auth = auth ?? FirebaseAuth.instance;
 
-    final savedLogin = _prefs.getBool(_loginKey) ?? false;
-    final savedEmail = _prefs.getString(_emailKey) ?? '';
+    _updateUser(_auth.currentUser);
 
-    if (savedLogin && savedEmail.isNotEmpty) {
-      final user = await _userDataSource.findByEmail(savedEmail);
-
-      if (user != null) {
-        isLoggedIn.value = true;
-        currentUserEmail.value = user.email;
-      } else {
-        await logout();
-      }
-    }
+    _authSubscription = _auth.authStateChanges().listen(_updateUser);
 
     return this;
   }
 
-  String _hashPassword(String password, String salt) {
-    return sha256.convert(utf8.encode('$salt$password')).toString();
+  void _updateUser(User? user) {
+    isLoggedIn.value = user != null;
+    currentUserEmail.value = user?.email ?? '';
+    currentUserId.value = user?.uid ?? '';
   }
 
-  String _generateSalt() {
-    final random = Random.secure();
-
-    return List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-  }
-
-  Future<bool> register({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
-    final existingUser = await _userDataSource.findByEmail(email);
-
-    if (existingUser != null) return false;
-
-    final salt = _generateSalt();
-
-    final user = UserModel(
-      name: name,
-      email: email.trim().toLowerCase(),
-      passwordHash: _hashPassword(password, salt),
-      passwordSalt: salt,
+  Future<void> login(String email, String password) async {
+    await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
     );
-
-    await _userDataSource.saveUser(user);
-    return true;
   }
 
-  Future<bool> login(String email, String password) async {
-    final user = await _userDataSource.findByEmail(email);
-
-    if (user == null) return false;
-
-    final inputHash = _hashPassword(password, user.passwordSalt);
-
-    if (inputHash != user.passwordHash) return false;
-
-    isLoggedIn.value = true;
-    currentUserEmail.value = user.email;
-
-    await _prefs.setBool(_loginKey, true);
-    await _prefs.setString(_emailKey, user.email);
-
-    return true;
+  Future<void> register(String email, String password) async {
+    await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
   }
 
   Future<void> logout() async {
-    isLoggedIn.value = false;
-    currentUserEmail.value = '';
+    await _auth.signOut();
     redirectRoute = null;
+  }
 
-    await _prefs.remove(_loginKey);
-    await _prefs.remove(_emailKey);
+  static String mapFirebaseAuthError(dynamic error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'user-not-found':
+          return 'Akun dengan email ini tidak ditemukan.';
+        case 'wrong-password':
+        case 'invalid-credential':
+          return 'Kata sandi atau email yang Anda masukkan salah.';
+        case 'email-already-in-use':
+          return 'Email ini sudah terdaftar. Silakan gunakan email lain atau langsung login.';
+        case 'invalid-email':
+          return 'Format alamat email tidak valid.';
+        case 'weak-password':
+          return 'Kata sandi terlalu lemah. Minimal gunakan 6 karakter.';
+        case 'network-request-failed':
+          return 'Koneksi internet bermasalah. Periksa sambungan data perangkat Anda.';
+        case 'too-many-requests':
+          return 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat lagi.';
+        case 'operation-not-allowed':
+          return 'Metode login Email/Password belum diaktifkan di Firebase Console.';
+        default:
+          return error.message ??
+              'Terjadi kesalahan autentikasi (${error.code}).';
+      }
+    }
+
+    return error.toString();
+  }
+
+  @override
+  void onClose() {
+    _authSubscription?.cancel();
+    super.onClose();
   }
 }

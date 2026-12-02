@@ -1,10 +1,13 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_options.dart';
+
 import 'app/core/middleware/auth_middleware.dart';
 import 'app/modules/checkout/bindings/checkout_binding.dart';
 import 'app/modules/checkout/views/checkout_view.dart';
 import 'app/data/services/auth_service.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-
 import 'app/data/local/storage_service.dart';
 
 import 'app/modules/login/bindings/login_binding.dart';
@@ -27,6 +30,8 @@ import 'app/modules/wishlist/views/wishlist_view.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   await Get.putAsync(() => StorageService().init());
   await Get.putAsync(() => AuthService().init());
 
@@ -41,13 +46,9 @@ class KicksStoreApp extends StatelessWidget {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'KicksStore',
-
       theme: ThemeData(brightness: Brightness.light, useMaterial3: true),
-
       darkTheme: ThemeData(brightness: Brightness.dark, useMaterial3: true),
-
       themeMode: Get.find<StorageService>().themeMode,
-      initialBinding: HomeBinding(),
       initialRoute: '/',
       getPages: [
         GetPage(
@@ -55,14 +56,12 @@ class KicksStoreApp extends StatelessWidget {
           page: () => const HomeView(),
           binding: HomeBinding(),
         ),
-
         GetPage(
           name: '/checkout',
           page: () => const CheckoutView(),
           binding: CheckoutBinding(),
           middlewares: [AuthMiddleware()],
         ),
-
         GetPage(
           name: '/detail',
           page: () => const DetailView(),

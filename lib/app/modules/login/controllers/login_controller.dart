@@ -4,21 +4,43 @@ import 'package:get/get.dart';
 import '../../../data/services/auth_service.dart';
 
 class LoginController extends GetxController {
+  @override
+  void onInit() {
+    super.onInit();
+
+    if (Get.isRegistered<AuthService>() && AuthService.to.isLoggedIn.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Get.offAllNamed('/');
+      });
+    }
+  }
+
   final formKey = GlobalKey<FormState>();
 
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   final isPasswordHidden = true.obs;
-  final rememberMe = false.obs;
+  final rememberMe = true.obs;
   final isLoading = false.obs;
 
+  @override
+  void onClose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.onClose();
+  }
+
   String? validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Email wajib diisi';
+    if (value == null || value.trim().isEmpty) {
+      return 'Alamat email wajib diisi';
     }
 
-    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value)) {
+    final emailRegex = RegExp(
+      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    );
+
+    if (!emailRegex.hasMatch(value.trim())) {
       return 'Format email tidak valid';
     }
 
@@ -34,10 +56,6 @@ class LoginController extends GetxController {
       return 'Kata sandi minimal 6 karakter';
     }
 
-    if (!RegExp(r'[0-9]').hasMatch(value)) {
-      return 'Kata sandi harus mengandung minimal 1 angka (0-9)';
-    }
-
     return null;
   }
 
@@ -45,46 +63,63 @@ class LoginController extends GetxController {
     isPasswordHidden.toggle();
   }
 
+  void toggleRememberMe(bool? value) {
+    rememberMe.value = value ?? false;
+  }
+
   Future<void> login() async {
-    if (!formKey.currentState!.validate()) return;
+    if (formKey.currentState != null && !formKey.currentState!.validate()) {
+      return;
+    }
 
     isLoading.value = true;
 
     try {
-      final success = await AuthService.to.login(
+      if (!Get.isRegistered<AuthService>()) {
+        throw StateError('AuthService belum diinisialisasi.');
+      }
+
+      await AuthService.to.login(
         emailController.text.trim(),
         passwordController.text,
       );
 
-      if (!success) {
+      if (!Get.testMode && Get.overlayContext != null) {
         Get.snackbar(
-          'Login Gagal',
-          'Email atau kata sandi salah.',
+          'Berhasil Masuk 🎉',
+          'Selamat datang kembali di KicksStore!',
           snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 2),
+          icon: const Icon(Icons.check_circle_outline, color: Colors.white),
         );
-        return;
       }
 
-      Get.snackbar(
-        'Login Berhasil',
-        'Selamat datang di KicksStore!',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-
-      final returnRoute = AuthService.to.redirectRoute;
+      String? returnRoute = AuthService.to.redirectRoute;
       AuthService.to.redirectRoute = null;
 
-      if (returnRoute != null) {
+      if (returnRoute != null && returnRoute.isNotEmpty) {
         Get.offNamed(returnRoute);
       } else {
         Get.offAllNamed('/');
       }
     } catch (e) {
-      Get.snackbar(
-        'Terjadi Kesalahan',
-        'Login gagal. Silakan coba lagi.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      if (!Get.testMode && Get.overlayContext != null) {
+        Get.snackbar(
+          'Gagal Masuk',
+          AuthService.mapFirebaseAuthError(e),
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 3),
+          icon: const Icon(Icons.error_outline, color: Colors.white),
+        );
+      }
     } finally {
       isLoading.value = false;
     }

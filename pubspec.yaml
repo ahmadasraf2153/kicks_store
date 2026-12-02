@@ -41,6 +41,11 @@ dependencies:
   shimmer: ^4.0.0
   hive_ce: ^2.24.0
   crypto: ^3.0.8
+  # Pustaka Inti Firebase untuk Flutter
+  firebase_core: ^5.1.0
+  # Pustaka Autentikasi Pengguna Firebase
+  firebase_auth: ^7.0.1
+
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +59,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.15.1
   hive_ce_generator: ^1.11.2
+  firebase_auth_mocks: ^0.16.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

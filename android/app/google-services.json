@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "27864364084",
+    "project_id": "kicksstore-smk-flutter-ded58",
+    "storage_bucket": "kicksstore-smk-flutter-ded58.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:27864364084:android:9ae1e00dac8aa868758661",
+        "android_client_info": {
+          "package_name": "com.example.kicks_store"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBISwaRc3RecNXyXJ82tlvcNr9AqqxEOuc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

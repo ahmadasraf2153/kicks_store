@@ -42,7 +42,7 @@ class ProductCard extends StatelessWidget {
                       product.imageUrl,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
+			                  errorBuilder: (_, _, _) => Icon(
                         Icons.shopping_bag,
                         size: 50,
                         color: Theme.of(context).iconTheme.color,
