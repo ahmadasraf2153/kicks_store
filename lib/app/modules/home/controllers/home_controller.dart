@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kicks_store/app/core/network/result.dart';
@@ -12,6 +11,7 @@ class HomeController extends GetxController {
   HomeController({required this.repository});
 
   final selectedCategory = 'Semua'.obs;
+  final searchQuery = ''.obs;
   final favoriteIds = <String>{}.obs;
   final products = <ProductModel>[].obs;
   final isLoading = false.obs;
@@ -22,17 +22,22 @@ class HomeController extends GetxController {
   final categories = ['Semua', 'Running', 'Casual', 'Sport'];
 
   List<ProductModel> get filteredProducts {
-    if (selectedCategory.value == 'Semua') {
-      return products;
-    }
+    return products.where((product) {
+      final matchesCategory =
+          selectedCategory.value == 'Semua' ||
+          product.category.toLowerCase() ==
+              selectedCategory.value.toLowerCase();
 
-    return products
-        .where(
-          (product) =>
-              product.category.toLowerCase() ==
-              selectedCategory.value.toLowerCase(),
-        )
-        .toList();
+      final matchesSearch = product.name.toLowerCase().contains(
+        searchQuery.value.toLowerCase(),
+      );
+
+      return matchesCategory && matchesSearch;
+    }).toList();
+  }
+
+  void searchProducts(String query) {
+    searchQuery.value = query;
   }
 
   @override
@@ -44,10 +49,7 @@ class HomeController extends GetxController {
 
   void loadFavorites() {
     final wishlist = repository.getWishlist();
-
-    favoriteIds.assignAll(
-      wishlist.map((product) => product.id).toSet(),
-    );
+    favoriteIds.assignAll(wishlist.map((product) => product.id).toSet());
   }
 
   Future<void> fetchProducts() async {
@@ -90,9 +92,7 @@ class HomeController extends GetxController {
   }
 
   Future<void> toggleFavorite(String id) async {
-    final product = products.firstWhereOrNull(
-      (item) => item.id == id,
-    );
+    final product = products.firstWhereOrNull((item) => item.id == id);
 
     if (product == null) return;
 

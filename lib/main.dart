@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -27,8 +28,13 @@ import 'app/modules/cart/views/cart_view.dart';
 import 'app/modules/wishlist/bindings/wishlist_binding.dart';
 import 'app/modules/wishlist/views/wishlist_view.dart';
 
+import 'app/modules/orders/bindings/orders_binding.dart';
+import 'app/modules/orders/views/orders_view.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await initializeDateFormatting('id_ID', null);
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -62,6 +68,14 @@ class KicksStoreApp extends StatelessWidget {
           binding: CheckoutBinding(),
           middlewares: [AuthMiddleware()],
         ),
+
+        GetPage(
+          name: '/orders',
+          page: () => const OrdersView(),
+          binding: OrdersBinding(),
+          middlewares: [AuthMiddleware()],
+        ),
+
         GetPage(
           name: '/detail',
           page: () => const DetailView(),

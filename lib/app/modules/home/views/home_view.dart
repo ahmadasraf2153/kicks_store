@@ -192,6 +192,11 @@ class HomeView extends GetView<HomeController> {
             );
           }),
           IconButton(
+            onPressed: () => Get.toNamed('/orders'),
+            icon: const Icon(Icons.receipt_long_outlined),
+            tooltip: 'Riwayat Pesanan',
+          ),
+          IconButton(
             onPressed: () => Get.toNamed('/wishlist'),
             icon: const Icon(Icons.favorite_border),
           ),
@@ -235,6 +240,68 @@ class HomeView extends GetView<HomeController> {
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
+
+              TextField(
+                onChanged: controller.searchProducts,
+                decoration: InputDecoration(
+                  hintText: 'Cari sepatu favoritmu...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF06292), Color(0xFFC2185B)],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SPECIAL PROMO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Diskon Rp25.000',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Gunakan kode KICKS10 saat checkout!',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.local_offer,
+                      color: Colors.white,
+                      size: 55,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
 
               const Text(
                 'Kategori',

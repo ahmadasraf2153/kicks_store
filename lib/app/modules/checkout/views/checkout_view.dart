@@ -88,6 +88,42 @@ class CheckoutView extends GetView<CheckoutController> {
             const Divider(height: 32),
 
             const Text(
+              'Metode Pembayaran',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+
+            RadioGroup<String>(
+              groupValue: controller.selectedPaymentMethod.value,
+              onChanged: (value) {
+                if (value != null) {
+                  controller.selectedPaymentMethod.value = value;
+                }
+              },
+              child: const Column(
+                children: [
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('COD (Bayar di Tempat)'),
+                    value: 'COD',
+                  ),
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Transfer Bank'),
+                    value: 'Transfer Bank',
+                  ),
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('QRIS'),
+                    value: 'QRIS',
+                  ),
+                ],
+              ),
+            ),
+
+            const Divider(height: 32),
+
+            const Text(
               'Ringkasan Pesanan',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
@@ -163,7 +199,6 @@ class CheckoutView extends GetView<CheckoutController> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: cart.items.isEmpty ? null : controller.placeOrder,
-
                 child: const Text('Buat Pesanan'),
               ),
             ),

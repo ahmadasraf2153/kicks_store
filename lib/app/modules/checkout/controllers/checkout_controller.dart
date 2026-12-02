@@ -1,10 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../cart/controllers/cart_controller.dart';
+import '../../../data/models/order_model.dart';
+import '../../../data/services/auth_service.dart';
 
 class CheckoutController extends GetxController {
   final cartController = Get.find<CartController>();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -12,8 +16,11 @@ class CheckoutController extends GetxController {
   final couponController = TextEditingController();
 
   final selectedCourier = 'JNE'.obs;
+  final selectedPaymentMethod = 'COD'.obs;
   final appliedCoupon = ''.obs;
   final discount = 0.obs;
+
+  bool _isPlacingOrder = false;
 
   final Map<String, int> courierFees = {
     'JNE': 25000,
@@ -66,6 +73,8 @@ class CheckoutController extends GetxController {
   }
 
   Future<void> placeOrder() async {
+    if (_isPlacingOrder) return;
+
     final error = validateForm();
 
     if (error != null) {
@@ -78,27 +87,66 @@ class CheckoutController extends GetxController {
       return;
     }
 
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Pesanan Berhasil!'),
-        content: Text(
-          'Terima kasih ${nameController.text.trim()}.\n'
-          'Pesanan kamu berhasil dibuat dengan total '
-          'Rp${totalPayment.toString()}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await cartController.clearCart();
-              Get.back();
-              Get.offAllNamed('/');
-            },
-            child: const Text('Selesai'),
-          ),
-        ],
-      ),
-      barrierDismissible: false,
-    );
+    final auth = AuthService.to;
+    final userId = auth.currentUserId.value;
+
+    if (userId.isEmpty) {
+      Get.snackbar('Login Diperlukan', 'Silakan login terlebih dahulu.');
+      return;
+    }
+
+    _isPlacingOrder = true;
+
+    try {
+      final orderRef = _firestore.collection('orders').doc();
+
+      final orderItems = cartController.items.map((item) {
+        return OrderItemModel(
+          productId: item.product.id,
+          name: item.product.name,
+          imageUrl: item.product.imageUrl,
+          size: item.selectedSize,
+          quantity: item.quantity,
+          price: item.product.price,
+        );
+      }).toList();
+
+      final order = OrderModel(
+        id: orderRef.id,
+        userId: userId,
+        userEmail: auth.currentUserEmail.value,
+        recipientName: nameController.text.trim(),
+        recipientPhone: phoneController.text.trim(),
+        shippingAddress: addressController.text.trim(),
+        courier: selectedCourier.value,
+        paymentMethod: selectedPaymentMethod.value,
+        items: orderItems,
+        subtotal: cartController.subtotal,
+        tax: cartController.tax,
+        shippingFee: shippingFee,
+        discount: discount.value,
+        grandTotal: totalPayment,
+        status: 'Selesai',
+        createdAt: DateTime.now(),
+      );
+
+      await _firestore.runTransaction((transaction) async {
+        transaction.set(orderRef, order.toMap());
+      });
+
+      await cartController.clearCart();
+
+      Get.snackbar('Pesanan Berhasil', 'Pesanan kamu berhasil disimpan.');
+
+      Get.offAllNamed('/orders');
+    } catch (e) {
+      Get.snackbar(
+        'Gagal Membuat Pesanan',
+        'Terjadi kesalahan saat menyimpan pesanan. Silakan coba lagi.',
+      );
+    } finally {
+      _isPlacingOrder = false;
+    }
   }
 
   @override

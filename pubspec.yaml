@@ -46,6 +46,8 @@ dependencies:
   # Pustaka Autentikasi Pengguna Firebase
   firebase_auth: ^7.0.1
 
+  cloud_firestore: ^7.1.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
