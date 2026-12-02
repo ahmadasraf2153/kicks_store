@@ -82,8 +82,10 @@ class CheckoutController extends GetxController {
       return;
     }
 
-    if (cartController.items.isEmpty) {
-      Get.snackbar('Keranjang Kosong', 'Tambahkan produk terlebih dahulu.');
+    final selectedItems = cartController.selectedItems.toList();
+
+    if (selectedItems.isEmpty) {
+      Get.snackbar('Pilih Produk', 'Pilih minimal satu produk untuk checkout.');
       return;
     }
 
@@ -98,9 +100,25 @@ class CheckoutController extends GetxController {
     _isPlacingOrder = true;
 
     try {
+      final selectedIds = selectedItems.map((item) => item.id).toSet();
+
+      final orderSubtotal = selectedItems.fold<int>(
+        0,
+        (total, item) => total + item.subtotal,
+      );
+
+      final orderTax = (orderSubtotal * 0.11).round();
+      final orderShippingFee = shippingFee;
+      final orderDiscount = discount.value;
+      final orderTotal =
+          orderSubtotal + orderTax + orderShippingFee - orderDiscount;
+
+      final orderCourier = selectedCourier.value;
+      final orderPaymentMethod = selectedPaymentMethod.value;
+
       final orderRef = _firestore.collection('orders').doc();
 
-      final orderItems = cartController.items.map((item) {
+      final orderItems = selectedItems.map((item) {
         return OrderItemModel(
           productId: item.product.id,
           name: item.product.name,
@@ -118,14 +136,14 @@ class CheckoutController extends GetxController {
         recipientName: nameController.text.trim(),
         recipientPhone: phoneController.text.trim(),
         shippingAddress: addressController.text.trim(),
-        courier: selectedCourier.value,
-        paymentMethod: selectedPaymentMethod.value,
+        courier: orderCourier,
+        paymentMethod: orderPaymentMethod,
         items: orderItems,
-        subtotal: cartController.subtotal,
-        tax: cartController.tax,
-        shippingFee: shippingFee,
-        discount: discount.value,
-        grandTotal: totalPayment,
+        subtotal: orderSubtotal,
+        tax: orderTax,
+        shippingFee: orderShippingFee,
+        discount: orderDiscount,
+        grandTotal: orderTotal,
         status: 'Selesai',
         createdAt: DateTime.now(),
       );
@@ -134,7 +152,16 @@ class CheckoutController extends GetxController {
         transaction.set(orderRef, order.toMap());
       });
 
-      await cartController.clearCart();
+      try {
+        await cartController.removeSelectedItemsAsync(itemIds: selectedIds);
+      } catch (e) {
+        Get.snackbar(
+          'Pesanan Tersimpan',
+          'Pesanan berhasil dibuat, tetapi keranjang belum berhasil diperbarui.',
+        );
+        Get.offAllNamed('/orders');
+        return;
+      }
 
       Get.snackbar('Pesanan Berhasil', 'Pesanan kamu berhasil disimpan.');
 
@@ -142,7 +169,7 @@ class CheckoutController extends GetxController {
     } catch (e) {
       Get.snackbar(
         'Gagal Membuat Pesanan',
-        'Terjadi kesalahan saat menyimpan pesanan. Silakan coba lagi.',
+        'Terjadi kesalahan saat menyimpan pesanan. Keranjang kamu tetap tersimpan.',
       );
     } finally {
       _isPlacingOrder = false;

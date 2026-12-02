@@ -17,8 +17,10 @@ class CheckoutView extends GetView<CheckoutController> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout'), centerTitle: true),
-      body: Obx(
-        () => ListView(
+      body: Obx(() {
+        final selectedItems = cart.selectedItems;
+
+        return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             const Text(
@@ -129,16 +131,22 @@ class CheckoutView extends GetView<CheckoutController> {
             ),
             const SizedBox(height: 12),
 
-            ...cart.items.map(
-              (item) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(item.product.name),
-                subtitle: Text(
-                  'Ukuran ${item.selectedSize} • ${item.quantity} barang',
+            if (selectedItems.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: Text('Belum ada produk yang dipilih.')),
+              )
+            else
+              ...selectedItems.map(
+                (item) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(item.product.name),
+                  subtitle: Text(
+                    'Ukuran ${item.selectedSize} • ${item.quantity} barang',
+                  ),
+                  trailing: Text(item.formattedSubtotal),
                 ),
-                trailing: Text(item.formattedSubtotal),
               ),
-            ),
 
             const Divider(height: 28),
 
@@ -198,13 +206,13 @@ class CheckoutView extends GetView<CheckoutController> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: cart.items.isEmpty ? null : controller.placeOrder,
+                onPressed: selectedItems.isEmpty ? null : controller.placeOrder,
                 child: const Text('Buat Pesanan'),
               ),
             ),
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../controllers/cart_controller.dart';
 
 class CartView extends GetView<CartController> {
@@ -9,10 +10,62 @@ class CartView extends GetView<CartController> {
     return 'Rp${value.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.')}';
   }
 
+  void _confirmRemoveItem(String id, String name) {
+    Get.defaultDialog(
+      title: 'Hapus Produk',
+      middleText: 'Yakin ingin menghapus $name dari keranjang?',
+      textCancel: 'Batal',
+      textConfirm: 'Hapus',
+      confirmTextColor: Colors.white,
+      buttonColor: Colors.red,
+      onConfirm: () {
+        controller.removeItem(id);
+        Get.back();
+      },
+    );
+  }
+
+  void _confirmClearCart() {
+    Get.defaultDialog(
+      title: 'Kosongkan Keranjang',
+      middleText: 'Yakin ingin menghapus semua produk dari keranjang?',
+      textCancel: 'Batal',
+      textConfirm: 'Hapus Semua',
+      confirmTextColor: Colors.white,
+      buttonColor: Colors.red,
+      onConfirm: () async {
+        await controller.clearCart();
+        Get.back();
+      },
+    );
+  }
+
+  void _handleDecrease(String id, String name, int quantity) {
+    if (quantity <= 1) {
+      _confirmRemoveItem(id, name);
+    } else {
+      controller.decreaseQuantity(id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Keranjang Belanja'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('Keranjang Belanja'),
+        centerTitle: true,
+        actions: [
+          Obx(
+            () => controller.items.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: 'Kosongkan Keranjang',
+                    onPressed: _confirmClearCart,
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                  ),
+          ),
+        ],
+      ),
       body: Obx(() {
         if (controller.items.isEmpty) {
           return const Center(
@@ -30,22 +83,51 @@ class CartView extends GetView<CartController> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Row(
+              children: [
+                Checkbox(
+                  value: controller.isAllSelected,
+                  onChanged: (_) => controller.toggleSelectAll(),
+                ),
+                Expanded(
+                  child: Text(
+                    'Pilih Semua (${controller.items.length})',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Text(
+                  '${controller.selectedItemCount} dipilih',
+                  style: const TextStyle(
+                    color: Colors.teal,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(),
+
             ...controller.items.map((item) {
+              final isSelected = controller.selectedItemIds.contains(item.id);
+
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
+                      Checkbox(
+                        value: isSelected,
+                        onChanged: (_) => controller.toggleSelectItem(item.id),
+                      ),
                       Image.network(
                         item.product.imageUrl,
-                        width: 80,
+                        width: 75,
                         height: 80,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
                             const Icon(Icons.image_not_supported),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,8 +143,11 @@ class CartView extends GetView<CartController> {
                             Row(
                               children: [
                                 IconButton(
-                                  onPressed: () =>
-                                      controller.decreaseQuantity(item.id),
+                                  onPressed: () => _handleDecrease(
+                                    item.id,
+                                    item.product.name,
+                                    item.quantity,
+                                  ),
                                   icon: const Icon(Icons.remove_circle_outline),
                                 ),
                                 Text('${item.quantity}'),
@@ -83,7 +168,8 @@ class CartView extends GetView<CartController> {
                         ),
                       ),
                       IconButton(
-                        onPressed: () => controller.removeItem(item.id),
+                        onPressed: () =>
+                            _confirmRemoveItem(item.id, item.product.name),
                         icon: const Icon(
                           Icons.delete_outline,
                           color: Colors.red,
@@ -94,6 +180,7 @@ class CartView extends GetView<CartController> {
                 ),
               );
             }),
+
             const SizedBox(height: 16),
             const Text(
               'Ringkasan Belanja',
@@ -107,11 +194,14 @@ class CartView extends GetView<CartController> {
             _summaryRow('Total', rupiah(controller.totalAmount), bold: true),
             const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () {
-                Get.toNamed('/checkout');
-              },
-
-              child: const Text('Checkout'),
+              onPressed: controller.selectedItems.isEmpty
+                  ? null
+                  : () => Get.toNamed('/checkout'),
+              child: Text(
+                controller.selectedItems.isEmpty
+                    ? 'Pilih Item untuk Checkout'
+                    : 'Lanjut ke Checkout (${controller.selectedItemCount})',
+              ),
             ),
           ],
         );

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:kicks_store/app/core/network/result.dart';
@@ -12,6 +13,13 @@ class HomeController extends GetxController {
 
   final selectedCategory = 'Semua'.obs;
   final searchQuery = ''.obs;
+  final appliedSearchQuery = ''.obs;
+  final sortOption = 'Paling Sesuai'.obs;
+
+  final searchController = TextEditingController();
+
+  late Worker _searchWorker;
+
   final favoriteIds = <String>{}.obs;
   final products = <ProductModel>[].obs;
   final isLoading = false.obs;
@@ -21,28 +29,76 @@ class HomeController extends GetxController {
 
   final categories = ['Semua', 'Running', 'Casual', 'Sport'];
 
+  final sortOptions = [
+    'Paling Sesuai',
+    'Harga: Terendah ke Tertinggi',
+    'Harga: Tertinggi ke Terendah',
+    'Rating Tertinggi',
+  ];
+
   List<ProductModel> get filteredProducts {
-    return products.where((product) {
+    final query = appliedSearchQuery.value.toLowerCase().trim();
+
+    final result = products.where((product) {
       final matchesCategory =
           selectedCategory.value == 'Semua' ||
           product.category.toLowerCase() ==
               selectedCategory.value.toLowerCase();
 
-      final matchesSearch = product.name.toLowerCase().contains(
-        searchQuery.value.toLowerCase(),
-      );
+      final matchesSearch =
+          product.name.toLowerCase().contains(query) ||
+          product.description.toLowerCase().contains(query);
 
       return matchesCategory && matchesSearch;
     }).toList();
+
+    switch (sortOption.value) {
+      case 'Harga: Terendah ke Tertinggi':
+        result.sort((a, b) => a.price.compareTo(b.price));
+        break;
+      case 'Harga: Tertinggi ke Terendah':
+        result.sort((a, b) => b.price.compareTo(a.price));
+        break;
+      case 'Rating Tertinggi':
+        result.sort((a, b) => b.rating.compareTo(a.rating));
+        break;
+    }
+
+    return result;
   }
 
   void searchProducts(String query) {
     searchQuery.value = query;
   }
 
+  void selectCategory(String category) {
+    selectedCategory.value = category;
+  }
+
+  void selectSort(String option) {
+    sortOption.value = option;
+  }
+
+  void resetSearchAndFilters() {
+    searchController.clear();
+    searchQuery.value = '';
+    appliedSearchQuery.value = '';
+    selectedCategory.value = 'Semua';
+    sortOption.value = 'Paling Sesuai';
+  }
+
   @override
   void onInit() {
     super.onInit();
+
+    _searchWorker = debounce(
+      searchQuery,
+      (query) {
+        appliedSearchQuery.value = query;
+      },
+      time: const Duration(milliseconds: 300),
+    );
+
     loadFavorites();
     fetchProducts();
   }
@@ -83,10 +139,6 @@ class HomeController extends GetxController {
     }
   }
 
-  void selectCategory(String category) {
-    selectedCategory.value = category;
-  }
-
   bool isFavorite(String id) {
     return favoriteIds.contains(id);
   }
@@ -114,4 +166,12 @@ class HomeController extends GetxController {
   void openDetail(ProductModel product) {
     Get.toNamed('/detail', arguments: product);
   }
+
+  @override
+  void onClose() {
+    _searchWorker.dispose();
+    searchController.dispose();
+    super.onClose();
+  }
 }
+
